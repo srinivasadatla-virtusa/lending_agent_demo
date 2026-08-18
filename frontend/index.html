@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lending Gemini PoC — Chat</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Lending Gemini PoC</h1>
+        <p class="lead">Ask the assistant for a loan and get a pre-populated application link.</p>
+      </header>
+
+      <main>
+        <div id="chat" class="chat-window">
+          <div id="messages" class="messages"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="input" type="text" placeholder="Try: I want to remodel my kitchen for $22,000" autocomplete="off" />
+            <button type="submit">Send</button>
+          </form>
+        </div>
+
+        <div class="controls">
+          <button id="new-chat">New Chat</button>
+        </div>
+
+        <section class="notes">
+          <p>This is a local PoC. Backend: <code>http://localhost:8000</code>.</p>
+        </section>
+      </main>
+    </div>
+
+    <script src="js/chat.js"></script>
+  </body>
+</html>

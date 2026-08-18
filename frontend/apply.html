@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Loan Application — Lending PoC</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Loan Application</h1>
+      <p class="lead">Review and submit your pre-populated application.</p>
+    </header>
+
+    <main>
+      <div id="app">
+        <div id="loading">Loading application...</div>
+
+        <form id="application-form" class="app-form" style="display:none;">
+          <label>Amount
+            <input id="amount" name="amount" type="text" readonly />
+          </label>
+
+          <label>Purpose
+            <input id="purpose" name="purpose" type="text" readonly />
+          </label>
+
+          <label>Your Name
+            <input id="name" name="name" type="text" required />
+          </label>
+
+          <button type="submit">Submit Application</button>
+        </form>
+
+        <div id="result" style="display:none;"></div>
+      </div>
+
+      <p><a href="/">Back to chat</a></p>
+    </main>
+  </div>
+
+  <script>
+    // Simple script to fetch the token from query string and load application
+    (function(){
+      function qs(name){
+        name = name.replace(/[\[\]]/g, "\\$&");
+        var regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)");
+        var results = regex.exec(window.location.href);
+        if (!results) return null;
+        if (!results[2]) return '';
+        return decodeURIComponent(results[2].replace(/\+/g, " "));
+      }
+
+      const token = qs('token');
+      const loading = document.getElementById('loading');
+      const form = document.getElementById('application-form');
+      const result = document.getElementById('result');
+
+      if(!token){
+        loading.textContent = 'No token provided in URL.';
+        return;
+      }
+
+      fetch(`http://localhost:8000/api/applications/${token}`)
+        .then(res => {
+          if(!res.ok) throw new Error('Application not found');
+          return res.json();
+        })
+        .then(data => {
+          loading.style.display = 'none';
+          form.style.display = 'block';
+          document.getElementById('amount').value = data.amount;
+          document.getElementById('purpose').value = data.purpose;
+
+          form.addEventListener('submit', function(e){
+            e.preventDefault();
+            // For this PoC, we don't persist final submissions. Show a success message.
+            form.style.display = 'none';
+            result.style.display = 'block';
+            result.innerHTML = '<p>Thank you, \u2714 your application has been submitted (mock).</p>';
+          });
+        })
+        .catch(err => {
+          loading.textContent = 'Unable to load application: ' + err.message;
+        });
+    })();
+  </script>
+</body>
+</html>

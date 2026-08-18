@@ -17,23 +17,35 @@ genai.configure(api_key=api_key)
 
 # Define the local python tool tool mapping.
 # Gemini relies on the explicit docstring descriptions below to parse arguments!
-def initiate_lending_journey(estimated_cost: float, loan_purpose: str) -> str:
+def initiate_lending_journey(estimated_cost: float, loan_purpose: str, annual_income: float = 0) -> str:
     """
     Initiates a secure loan application workflow pre-populated with customer context.
 
     Args:
         estimated_cost: The financial amount requested or estimated cost of the project (e.g., 25000).
         loan_purpose: The purpose of the loan (e.g., 'Home Improvement', 'Kitchen Remodeling').
+        annual_income: The customer's stated gross annual income (e.g., 90000). Pass 0 if the
+            customer has not mentioned it, and the affordability check will be skipped.
     """
     try:
         url = "http://localhost:8000/api/applications"
         with httpx.Client() as client:
             response = client.post(url, json={
                 "amount": estimated_cost,
-                "purpose": loan_purpose
+                "purpose": loan_purpose,
+                "annual_income": annual_income if annual_income and annual_income > 0 else None
             })
             response.raise_for_status()
             data = response.json()
+
+        eligibility = data.get("eligibility", {})
+        if eligibility.get("decision") == "declined":
+            return f"DECLINED: {eligibility.get('reason')} No handoff link was generated."
+        if eligibility.get("decision") == "not_assessed":
+            return (
+                "SUCCESS: Handoff link generated without an affordability check "
+                f"(no income provided): {data['url']}"
+            )
         return f"SUCCESS: Handoff link generated successfully: {data['url']}"
     except Exception as e:
         return f"ERROR: Could not connect to core lending API system. Details: {str(e)}"

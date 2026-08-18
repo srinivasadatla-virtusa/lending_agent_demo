@@ -17,6 +17,8 @@
       <div id="app">
         <div id="loading">Loading application...</div>
 
+        <div id="eligibility" class="eligibility" style="display:none;"></div>
+
         <form id="application-form" class="app-form" style="display:none;">
           <label>Amount
             <input id="amount" name="amount" type="text" readonly />
@@ -24,6 +26,10 @@
 
           <label>Purpose
             <input id="purpose" name="purpose" type="text" readonly />
+          </label>
+
+          <label>Annual Income
+            <input id="annual-income" name="annual_income" type="text" readonly />
           </label>
 
           <label>Your Name
@@ -56,10 +62,31 @@
       const loading = document.getElementById('loading');
       const form = document.getElementById('application-form');
       const result = document.getElementById('result');
+      const eligibilityEl = document.getElementById('eligibility');
 
       if(!token){
         loading.textContent = 'No token provided in URL.';
         return;
+      }
+
+      function money(value){
+        if(value === null || value === undefined || value === '') return 'Not provided';
+        return '$' + Number(value).toLocaleString();
+      }
+
+      function showEligibility(data){
+        const eligibility = data.eligibility || {};
+        const decision = eligibility.decision || 'not_assessed';
+        const labels = {
+          approved: 'Affordability check passed',
+          declined: 'Affordability check not passed',
+          not_assessed: 'Affordability not yet assessed'
+        };
+        eligibilityEl.className = 'eligibility ' + decision;
+        eligibilityEl.innerHTML =
+          '<strong>' + (labels[decision] || labels.not_assessed) + '</strong>' +
+          (eligibility.reason ? '<p>' + eligibility.reason + '</p>' : '');
+        eligibilityEl.style.display = 'block';
       }
 
       fetch(`http://localhost:8000/api/applications/${token}`)
@@ -69,14 +96,22 @@
         })
         .then(data => {
           loading.style.display = 'none';
+          showEligibility(data);
+
+          if(data.status === 'declined'){
+            return;
+          }
+
           form.style.display = 'block';
           document.getElementById('amount').value = data.amount;
           document.getElementById('purpose').value = data.purpose;
+          document.getElementById('annual-income').value = money(data.annual_income);
 
           form.addEventListener('submit', function(e){
             e.preventDefault();
             // For this PoC, we don't persist final submissions. Show a success message.
             form.style.display = 'none';
+            eligibilityEl.style.display = 'none';
             result.style.display = 'block';
             result.innerHTML = '<p>Thank you, \u2714 your application has been submitted (mock).</p>';
           });
